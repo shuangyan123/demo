@@ -9,35 +9,28 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Recall brings learning conversations, mistakes, review plans, and knowledge resources together in a persistent personal workspace. It is designed for a single user on their own device, with local data as the source of truth and AI as a supporting capability rather than an authority on what the learner knows.
+Save a question you got wrong, link it to a topic, and schedule a review. Ask an AI tutor to explain a difficult step, then revisit your notes and practice the topic again.
 
-The application shares its core implementation across the web and an Electron desktop host. Its local business data is stored in IndexedDB, with optional access to a user-authorized Obsidian vault.
-
-Recall is the public-facing brand of ReviewWorkspace. The formal Recall B wordmark above is supplied locked artwork. It is a visual brand asset only; the existing `ReviewWorkspace`, `错题复盘`, package, and desktop application identifiers remain unchanged.
+Recall runs in a browser or as a Windows desktop app. It stores your study history in IndexedDB on your device. You can use the local workspace without a cloud account. If you connect an AI provider or an external service, it may receive the content you share with it.
 
 ## What Recall can do
 
 | Area | Capabilities |
 | --- | --- |
-| Learning and review | Record, import, and filter mistakes; plan reviews; track mastery-related evidence |
-| Knowledge | Manage learning resources, practice knowledge, connect mistakes to knowledge, and propose knowledge updates |
-| AI assistance | Tutoring, interview practice, camera and screen context |
-| Model connections | Multi-provider AI connections, model directories, inference settings, and voice capabilities |
-| Automation | Locally scheduled tasks, a run inbox, and controlled external knowledge collection |
-| Obsidian | Authorized vault synchronization, conflict detection, Wikilink graphs, and writes after confirmation |
-| Extensions | MCP Streamable HTTP connections and declarative extensions |
-| Data reliability | Local backup, restore, diagnostics, and development-time UI review data |
-| Desktop | Windows x64 Electron installer build |
-
-These are engineering capabilities, not claims of demonstrated learning gains.
+| Learning and review | Add or import questions you missed, filter your list, and plan follow-up reviews |
+| Knowledge | Organize study materials, link them to mistakes, and review proposed updates |
+| AI assistance | Practice interviews or work with a tutor using optional camera or screen input |
+| Model connections | Connect multiple AI providers, browse models, and configure generation and voice settings |
+| Automation | Schedule local tasks, inspect past runs, and collect material from authorized sources |
+| Obsidian | Sync a vault, detect conflicts, explore links between notes, and confirm writes |
+| Extensions | Connect to MCP servers over Streamable HTTP and manage declarative extensions |
+| Data management | Back up and restore local data and run diagnostics |
 
 ## Development status
 
-Recall is under active development. The repository currently declares package version `0.3.1`. The [product roadmap](docs/product-roadmap-0.3-to-1.0.md) describes implemented milestones and remaining work.
+Recall is under active development. The package version is `0.3.1`. See the [product roadmap](docs/product-roadmap-0.3-to-1.0.md) for planned work.
 
-The [Recall Kernel Architecture RFC](docs/recall-kernel-architecture.md) documents the learner-state and evidence boundaries. Phase B was merged in #132. The Evidence Engine / Policy V1 shadow foundation in #133 was implemented and passed a controlled, read-only acceptance check using persisted records from the production path in packaged Electron. That check did not establish real learning effectiveness or natural learning history, and the shadow foundation has not undergone an authority cutover.
-
-The project is currently designed for a local, single-user workflow. It does not require a cloud account system or a multi-tenant database for its core local data. AI features and external integrations may require configured services or network access.
+The [Recall Kernel Architecture RFC](docs/recall-kernel-architecture.md) explains how Recall interprets review results and assessments. The team tested the evidence engine on controlled records saved through the packaged desktop app. This read-only check did not measure learning outcomes or change how Recall reports mastery.
 
 ## Quick start
 
@@ -59,7 +52,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Web mode uses browser capabilities directly and does not emulate Electron preload or IPC.
+Open `http://localhost:3000`. Web mode uses browser capabilities directly and does not emulate Electron preload or IPC.
 
 For a production build and local standalone server:
 
@@ -119,7 +112,7 @@ Service / Repository / Host Capability
 Persistence / Provider / Runtime
 ```
 
-Business code accesses host-specific functionality through the Host Capability Layer in `app/platform/`, rather than directly accessing Electron preload globals.
+Application use cases coordinate multi-step workflows such as importing questions. Business code accesses host-specific functionality through the Host Capability Layer in `app/platform/`, rather than directly accessing Electron preload globals.
 
 | Capability | Web | Electron |
 | --- | --- | --- |
@@ -135,7 +128,7 @@ See [architecture](docs/architecture.md), [API contracts](docs/api.md), and the 
 
 | Data | Storage | Boundary |
 | --- | --- | --- |
-| Learning, knowledge, conversations, automation | `review_workspace` IndexedDB v16 | Core local business data |
+| Learning, knowledge, conversations, automation | `review_workspace` IndexedDB v16 | Local study and activity records |
 | Declarative extensions | `review_extensions` IndexedDB v1 | Separate from the core schema |
 | Master encryption key | `review_workspace_secure_keys` | Non-exportable AES-GCM CryptoKey |
 | Restore transactions | `review_workspace_transfer` | Cleared after successful restore or rollback |
@@ -154,17 +147,18 @@ See the [data reliability guide](docs/data-reliability.md).
 - Electron uses `sandbox: true`, `contextIsolation: true`, and `nodeIntegration: false`.
 - Preload exposes limited, typed capabilities rather than Node.js or absolute paths.
 - IPC validates the sender; vault paths reject absolute paths, parent traversal, and symlink escapes.
-- The packaged application uses a custom protocol to proxy a random loopback endpoint; the Next.js runtime requires a one-time token.
+- The packaged application uses a custom protocol to proxy a random loopback endpoint; the Next.js runtime requires a new token for each runtime launch.
 - Production Content Security Policy prohibits remote scripts and `unsafe-eval`.
 - Credentials use per-record AES-GCM encryption with a non-exportable master key and record-level AAD.
 - Provider, MCP, collection, and import routes preserve separate protocol and SSRF boundaries.
-- Hidden reasoning, secrets, raw media, complete prompts, and raw provider responses must not be persisted.
+- Keep hidden reasoning, plaintext credentials, raw media streams, complete prompts, and raw provider responses out of persistent storage.
 
 ## Repository structure
 
 ```text
 app/
 ├── api/             Next.js Route Handlers
+├── application/     Multi-step workflows for imports, interviews, and automation
 ├── db/              Dexie schema and migrations
 ├── features/        UI, controllers, interaction orchestration
 ├── platform/        Web/Electron Host Capability Layer
@@ -203,7 +197,7 @@ Read [AGENTS.md](AGENTS.md) before contributing. Use scoped branches and Convent
 
 ## Documentation
 
-The [Chinese README](README.zh-CN.md) preserves the original documentation. Most detailed engineering documents are currently written in Chinese.
+Recall also appears as `ReviewWorkspace` or `错题复盘` in the code and desktop identifiers. The [Chinese README](README.zh-CN.md) and most engineering guides are in Simplified Chinese.
 
 - [Product roadmap](docs/product-roadmap-0.3-to-1.0.md)
 - [Recall Kernel Architecture RFC](docs/recall-kernel-architecture.md)

@@ -1,19 +1,19 @@
-# ReviewWorkspace
-
-[English](README.md) | 简体中文
-
-ReviewWorkspace 是一个基于 Next.js、React、Dexie 和 Electron 的本地优先 AI 学习工作台。项目当前面向单机单用户场景，核心业务数据保存在本地浏览器数据库中，并可在用户授权后与 Obsidian Vault 协作。
+# Recall
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/brand/recall/wordmark/recall-wordmark-B-dark-transparent.png" />
   <img src="assets/brand/recall/wordmark/recall-wordmark-B-transparent.png" alt="Recall" width="215" height="85" />
 </picture>
 
-The formal Recall B wordmark above is supplied locked artwork. It is a visual
-brand asset only; the existing `ReviewWorkspace`, `错题复盘`, package, and
-desktop application identifiers remain unchanged.
+**Recall 是一款本地优先的 AI 学习工作台，支持智能辅导、错题复盘和知识管理。**
 
-当前版本处于 `0.2.x` 功能收敛阶段。后续版本规划见 [0.3 到 1.0 产品路线图](docs/product-roadmap-0.3-to-1.0.md)。
+[English](README.md) | 简体中文
+
+你可以把做错的题目与知识点关联起来，安排复习，请 AI 辅导老师讲解难点，再回到相关资料中练习。
+
+Recall 支持浏览器和 Windows 桌面端。学习记录保存在本机的 IndexedDB 中，使用本地工作区无需注册云端账号。接入外部 AI 服务、MCP 服务器或采集服务时，相关内容可能会发送给对应服务。
+
+项目仍在开发中，`package.json` 中的版本为 `0.3.1`。后续计划见[产品路线图](docs/product-roadmap-0.3-to-1.0.md)。代码和桌面应用标识中仍保留 `ReviewWorkspace` 和 `错题复盘` 等名称。
 
 ## 主要能力
 
@@ -25,7 +25,7 @@ desktop application identifiers remain unchanged.
 - Obsidian Vault 同步、冲突检测、Wikilink 图谱和确认后写入
 - MCP Streamable HTTP 连接和声明式扩展
 - 本地备份、恢复、诊断和开发期 UI 审查数据
-- Windows x64 Electron 安装版
+- 可从源码构建 Windows x64 Electron 安装包
 
 ## 技术栈
 
@@ -133,7 +133,7 @@ npm run audit:prod     # 生产依赖安全门禁
 | 能力 | Web | Electron |
 | --- | --- | --- |
 | Vault | File System Access API，需要浏览器支持和用户授权 | preload 最小桥接到受限 Vault IPC |
-| 标题栏 | 普通网页 Chrome 布局 | Window Controls Overlay 与主题同步 |
+| 标题栏 | 浏览器原生标题栏 | Window Controls Overlay 与主题同步 |
 | 屏幕/媒体 | 浏览器权限模型 | 同一 Web API，加 Electron session 权限边界 |
 | 本地 Next 服务 | 外部开发或部署进程 | 随机 loopback standalone 子进程 |
 | 运行时保护 | 浏览器沙箱与安全响应头 | 额外包含 runtime token、完整性校验、ASAR 与 Fuses |
@@ -145,17 +145,18 @@ npm run audit:prod     # 生产依赖安全门禁
 - Electron 保持 `sandbox: true`、`contextIsolation: true`、`nodeIntegration: false`
 - preload 只暴露受限、类型化能力，不暴露 Node.js 或绝对路径
 - IPC 校验 sender，Vault 路径拒绝绝对路径、父级穿越和符号链接逃逸
-- 安装版通过自定义协议代理随机 loopback，Next runtime 需要一次性 token
+- 安装版通过自定义协议代理随机 loopback，Next 运行时每次启动时生成新的访问令牌
 - 生产 CSP 禁止远程脚本和 `unsafe-eval`
 - 凭据逐项 AES-GCM 加密，主密钥不可导出并使用记录级 AAD
 - Provider、MCP、采集和导入 Route Handler 保持独立协议与 SSRF 边界
-- 隐藏思维链、密钥、原始媒体、完整 prompt 和厂商原始响应不得持久化
+- 隐藏思维链、明文凭据、原始媒体流、完整 prompt 和厂商原始响应不得持久化
 
 ## 目录结构
 
 ```text
 app/
 ├── api/             Next Route Handlers
+├── application/     导入、面试和自动化等多步骤工作流
 ├── db/              Dexie schema 与迁移
 ├── features/        UI、Controller 和交互编排
 ├── platform/        Web/Electron Host Capability Layer
@@ -171,7 +172,7 @@ scripts/             审计、bundle、standalone 与桌面打包脚本
 ## 开发约定
 
 1. 先阅读根目录 `AGENTS.md`、`docs/architecture.md` 和相关领域代码。
-2. 使用 `feature/*`、`fix/*` 或 `refactor/*` 专用分支，不直接在 `main` 上开发。
+2. 使用 `feature/*`、`fix/*`、`refactor/*` 或 `chore/*` 专用分支，不直接在 `main` 上开发。
 3. 采用 Conventional Commits，并按 Issue → Branch → Commit → PR → Review → Merge 推进。
 4. 优先小范围修改；不得无证据升级 Dexie schema、扩大 preload、放宽 CSP 或改变 local-first 定位。
 5. View 不直接访问数据库或 Electron；复杂多步骤流程逐步迁移到 Application Layer。
@@ -180,4 +181,6 @@ scripts/             审计、bundle、standalone 与桌面打包脚本
 
 架构决策见 [docs/architecture.md](docs/architecture.md)，API 契约见 [docs/api.md](docs/api.md)，长期经验记录见 [docs/agents.md](docs/agents.md)。
 
-Recall 的证据与学习者状态边界及阶段进度见 [Recall Kernel Architecture RFC](docs/recall-kernel-architecture.md)：Phase B 已在 #132 合并；#133 的 Evidence Engine / Policy V1 shadow foundation 已实现，并已通过受控 production-path 持久化记录的只读 shadow 验收；尚无 authority cutover。该验收覆盖真实 packaged Electron 持久化路径，不代表自然学习历史或真实学习效果验证。
+[Recall Kernel Architecture RFC](docs/recall-kernel-architecture.md) 说明了系统如何解读复盘记录和测评结果。证据引擎的只读验收使用了通过桌面安装版保存的受控记录，未改变现有掌握度展示逻辑，也未验证真实学习效果。
+
+[品牌素材与使用说明](assets/brand/recall/README.md)
